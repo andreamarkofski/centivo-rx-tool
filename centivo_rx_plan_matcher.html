@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Centivo Rx Plan Matcher</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --orange:#F15D2C;
+  --green:#1A3C34;
+  --beige:#F7F4E6;
+  --bg:#f4f4f0;
+  --surface:#ffffff;
+  --surface2:#f8f7f2;
+  --border:#e2ded4;
+  --border2:#c8c4ba;
+  --text:#1a1a18;
+  --text2:#5a5a54;
+  --text3:#9a9a92;
+  --good-bg:#EBEFF5;--good-text:#444B55;--good-border:#CFD8EF;
+  --better-bg:#E1F5EE;--better-text:#0F6E56;--better-border:#9FE1CB;
+  --best-bg:#FAEEDA;--best-text:#854F0B;--best-border:#FAC775;
+  --r:10px;--rs:6px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#1a1a16;--surface:#242420;--surface2:#2c2c28;
+    --border:#3a3a34;--border2:#4a4a44;
+    --text:#f0f0ea;--text2:#a0a098;--text3:#606058;
+    --good-bg:#2a2e36;--good-text:#AEB9CB;--good-border:#444B55;
+    --better-bg:#0d2820;--better-text:#5DCAA5;--better-border:#085041;
+    --best-bg:#2a1e08;--best-text:#EF9F27;--best-border:#854F0B;
+  }
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
+
+header{background:var(--green);color:#fff;padding:20px 32px;display:flex;align-items:center;gap:16px}
+.logo-mark{width:36px;height:36px;border-radius:8px;background:var(--orange);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff;flex-shrink:0}
+.header-text h1{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.header-text p{font-size:12px;opacity:.65;margin-top:2px}
+
+.page{max-width:900px;margin:0 auto;padding:24px 16px 48px}
+
+.step-row{display:flex;gap:8px;margin-bottom:24px;align-items:center}
+.step{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--text3)}
+.step.active{color:var(--orange)}
+.step-num{width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.step.active .step-num{background:var(--orange);border-color:var(--orange);color:#fff}
+.step-div{flex:1;height:1px;background:var(--border)}
+
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:16px}
+.card-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px}
+.card-sub{font-size:12px;color:var(--text3);margin-bottom:20px}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px}
+@media(max-width:600px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr 1fr}}
+
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em}
+.field .hint{font-size:11px;color:var(--text3);margin-top:2px}
+
+input[type=text],input[type=number],select{
+  width:100%;padding:9px 12px;
+  border:1px solid var(--border2);border-radius:var(--rs);
+  font-size:14px;color:var(--text);background:var(--surface2);
+  font-family:inherit;transition:border .15s;
+}
+input[type=text]:focus,input[type=number]:focus,select:focus{outline:none;border-color:var(--orange)}
+input[type=number]{text-align:center}
+input.pct{font-style:italic}
+
+.tier-section{border:0.5px solid var(--border);border-radius:var(--rs);overflow:hidden;margin-bottom:12px}
+.tier-header{background:var(--surface2);padding:8px 14px;font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;border-bottom:0.5px solid var(--border)}
+.tier-body{padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.channel-label{font-size:11px;color:var(--text3);margin-bottom:4px}
+
+.btn-primary{
+  background:var(--orange);color:#fff;border:none;
+  padding:12px 28px;border-radius:var(--rs);
+  font-size:14px;font-weight:600;cursor:pointer;
+  transition:opacity .15s,transform .1s;width:100%;margin-top:8px
+}
+.btn-primary:hover{opacity:.9}
+.btn-primary:active{transform:scale(.98)}
+.btn-secondary{
+  background:transparent;color:var(--text2);border:1px solid var(--border2);
+  padding:10px 20px;border-radius:var(--rs);
+  font-size:13px;font-weight:500;cursor:pointer;transition:border .15s
+}
+.btn-secondary:hover{border-color:var(--text2)}
+
+#result{display:none}
+.result-header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.result-title{font-size:22px;font-weight:700;color:var(--text)}
+.result-sub{font-size:13px;color:var(--text3);margin-top:3px}
+.match-badge{padding:5px 14px;border-radius:20px;font-size:13px;font-weight:600}
+.badge-good{background:var(--good-bg);color:var(--good-text)}
+.badge-better{background:var(--better-bg);color:var(--better-text)}
+.badge-best{background:var(--best-bg);color:var(--best-text)}
+
+.score-bar-wrap{margin:16px 0 20px}
+.score-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.score-bar-card{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--rs);padding:12px;text-align:center}
+.score-bar-card.winner{border-color:var(--orange);border-width:2px}
+.sbc-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.sbc-score{font-size:24px;font-weight:700;color:var(--text)}
+.sbc-score.winner-score{color:var(--orange)}
+.sbc-pctile{font-size:11px;color:var(--text3);margin-top:3px}
+
+.compare-grid{margin-top:16px}
+.compare-table{border:0.5px solid var(--border);border-radius:var(--rs);overflow:hidden}
+.compare-table-head{
+  display:grid;grid-template-columns:1fr 110px 140px;
+  background:var(--surface2);border-bottom:1px solid var(--border);
+  padding:10px 16px;gap:8px;
+}
+.compare-table-head span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)}
+.col-head-current{text-align:right;color:var(--text2) !important}
+.col-head-match{text-align:right;color:var(--orange) !important}
+.channel-block{border-bottom:0.5px solid var(--border)}
+.channel-block:last-child{border-bottom:none}
+.channel-block-head{
+  background:var(--green);color:#fff;
+  padding:7px 16px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em
+}
+.compare-row{
+  display:grid;grid-template-columns:1fr 110px 140px;
+  align-items:center;padding:9px 16px;gap:8px;
+  border-bottom:0.5px solid var(--border);font-size:13px;
+}
+.compare-row:last-child{border-bottom:none}
+.compare-row:nth-child(even){background:var(--surface2)}
+.compare-row-label{color:var(--text2)}
+.compare-row-val{font-weight:600;color:var(--text);text-align:right}
+.compare-row-val.diff-up{color:#0F6E56}
+.compare-row-val.diff-down{color:#a32d2d}
+
+.rationale-box{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--rs);padding:16px;margin-top:16px;font-size:13px;color:var(--text2);line-height:1.65}
+.rationale-box strong{color:var(--text)}
+
+.footnote{font-size:11px;color:var(--text3);margin-top:20px;line-height:1.6;border-top:0.5px solid var(--border);padding-top:14px}
+
+.plan-type-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pill{padding:7px 16px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);transition:all .15s}
+.pill:hover{border-color:var(--green)}
+.pill.active{background:var(--green);color:#fff;border-color:var(--green)}
+
+.info-row{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--text3);margin-top:10px}
+.info-icon{flex-shrink:0;margin-top:1px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">C</div>
+  <div class="header-text">
+    <h1>Rx Plan Matcher</h1>
+    <p>Enter a client's current Rx design to find the closest Centivo standard plan to quote</p>
+  </div>
+</header>
+
+<div class="page">
+
+  <div class="step-row">
+    <div class="step active" id="s1"><span class="step-num">1</span> Plan Setup</div>
+    <div class="step-div"></div>
+    <div class="step active" id="s2"><span class="step-num">2</span> Current Copays</div>
+    <div class="step-div"></div>
+    <div class="step" id="s3"><span class="step-num">3</span> Match Result</div>
+  </div>
+
+  <!-- STEP 1: Plan Type -->
+  <div class="card" id="card-setup">
+    <div class="card-title">Plan setup</div>
+    <div class="card-sub">Select the plan structure that best fits this client</div>
+
+    <div class="field" style="margin-bottom:16px">
+      <label>Plan type</label>
+      <div class="plan-type-pills">
+        <button class="pill active" data-pt="pp-nonhdhp" onclick="setPT(this)">PP, non-HDHP</button>
+        <button class="pill" data-pt="pp-hdhp" onclick="setPT(this)">PP, HDHP</button>
+        <button class="pill" data-pt="alt-nonhdhp" onclick="setPT(this)">Alternative, non-HDHP</button>
+        <button class="pill" data-pt="alt-hdhp" onclick="setPT(this)">Alternative, HDHP</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Client / Group name <span style="font-weight:400;color:var(--text3)">(optional)</span></label>
+        <input type="text" id="clientName" placeholder="e.g. Acme Corp">
+      </div>
+      <div class="field">
+        <label>PBM / Source <span style="font-weight:400;color:var(--text3)">(optional)</span></label>
+        <input type="text" id="pbmSource" placeholder="e.g. Capital Rx, Express Scripts">
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Copay Entry -->
+  <div class="card" id="card-copays">
+    <div class="card-title">Current Rx benefit design</div>
+    <div class="card-sub">Enter the client's current copay/coinsurance values. Leave blank if unknown — the matcher will score on available fields.</div>
+
+    <!-- T1 -->
+    <div class="tier-section">
+      <div class="tier-header">Tier 1 — Generic</div>
+      <div class="tier-body">
+        <div class="field">
+          <div class="channel-label">Retail (30-day)</div>
+          <input type="number" id="t1r" min="0" max="999" placeholder="e.g. 10">
+        </div>
+        <div class="field">
+          <div class="channel-label">Mail (90-day)</div>
+          <input type="number" id="t1m" min="0" max="999" placeholder="e.g. 20">
+        </div>
+      </div>
+    </div>
+
+    <!-- T2 -->
+    <div class="tier-section">
+      <div class="tier-header">Tier 2 — Preferred Brand</div>
+      <div class="tier-body">
+        <div class="field">
+          <div class="channel-label">Retail (30-day)</div>
+          <input type="number" id="t2r" min="0" max="999" placeholder="e.g. 40">
+        </div>
+        <div class="field">
+          <div class="channel-label">Mail (90-day)</div>
+          <input type="number" id="t2m" min="0" max="999" placeholder="e.g. 80">
+        </div>
+      </div>
+    </div>
+
+    <!-- T3 -->
+    <div class="tier-section">
+      <div class="tier-header">Tier 3 — Non-Preferred Brand</div>
+      <div class="tier-body">
+        <div class="field">
+          <div class="channel-label">Retail (30-day)</div>
+          <input type="number" id="t3r" min="0" max="999" placeholder="e.g. 75">
+        </div>
+        <div class="field">
+          <div class="channel-label">Mail (90-day)</div>
+          <input type="number" id="t3m" min="0" max="999" placeholder="e.g. 150">
+        </div>
+      </div>
+    </div>
+
+    <!-- T4 -->
+    <div class="tier-section">
+      <div class="tier-header">Tier 4 — Specialty</div>
+      <div class="tier-body" style="grid-template-columns:1fr">
+        <div class="field">
+          <div class="channel-label">Retail coinsurance (30-day) — enter as decimal, e.g. 0.30 for 30%</div>
+          <input type="number" id="t4r" min="0" max="1" step="0.01" placeholder="e.g. 0.30">
+        </div>
+      </div>
+    </div>
+
+    <div class="info-row">
+      <span class="info-icon">ℹ</span>
+      <span>Mail order values are weighted less heavily than retail in the matching score since they're less commonly configured. Specialty coinsurance is weighted equally to copay tiers.</span>
+    </div>
+
+    <button class="btn-primary" onclick="runMatch()">Find closest standard plan →</button>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result">
+    <div class="card">
+      <div class="result-header">
+        <div>
+          <div class="result-title" id="res-plan-name">—</div>
+          <div class="result-sub" id="res-plan-sub">—</div>
+        </div>
+        <div>
+          <span class="match-badge" id="res-badge">—</span>
+        </div>
+      </div>
+
+      <div class="score-bars">
+        <div class="score-bar-card" id="sbc-good">
+          <div class="sbc-label">Good</div>
+          <div class="sbc-score" id="sc-good">—</div>
+          <div class="sbc-pctile">75th percentile</div>
+        </div>
+        <div class="score-bar-card" id="sbc-better">
+          <div class="sbc-label">Better</div>
+          <div class="sbc-score" id="sc-better">—</div>
+          <div class="sbc-pctile">50th percentile</div>
+        </div>
+        <div class="score-bar-card" id="sbc-best">
+          <div class="sbc-label">Best</div>
+          <div class="sbc-score" id="sc-best">—</div>
+          <div class="sbc-pctile">25th percentile</div>
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:var(--text3);margin-bottom:4px">Lower score = closer match to client's current design</div>
+
+      <div class="compare-grid" id="compareGrid"></div>
+
+      <div class="rationale-box" id="rationaleBox"></div>
+
+      <div class="footnote">
+        <strong>How matching works:</strong> The tool calculates a weighted mean absolute difference between the client's entered values and each standard plan design, across all four tiers. Retail copays are weighted 2x relative to mail order. The plan with the lowest total score is the recommended quote. Specialty coinsurance is normalized to a $100 scale for comparison (e.g. 30% → $30).<br><br>
+        <strong>Partnership Plan standards apply:</strong> Rx OOPMs must align with and share the medical plan OOPM. Rx is first-dollar coverage; Rx spend does not apply to the medical deductible.
+      </div>
+    </div>
+
+    <button class="btn-secondary" onclick="resetForm()" style="margin-top:4px">← Run another client</button>
+  </div>
+
+</div>
+
+<script>
+const plans = {
+  "pp-nonhdhp":{
+    label:"PP, non-HDHP",sub:"Non-shared Med ded. & Rx ded.",
+    good:{t1r:15,t1m:30,t2r:45,t2m:90,t3r:80,t3m:160,t4r:0.30},
+    better:{t1r:10,t1m:20,t2r:35,t2m:70,t3r:70,t3m:140,t4r:0.25},
+    best:{t1r:10,t1m:20,t2r:35,t2m:70,t3r:70,t3m:140,t4r:0.20}
+  },
+  "pp-hdhp":{
+    label:"PP, HDHP",sub:"Shared Med ded. & Rx ded.",
+    good:{t1r:15,t1m:20,t2r:40,t2m:85,t3r:80,t3m:170,t4r:0.30},
+    better:{t1r:10,t1m:20,t2r:35,t2m:70,t3r:70,t3m:140,t4r:0.25},
+    best:{t1r:10,t1m:20,t2r:35,t2m:70,t3r:70,t3m:140,t4r:0.20}
+  },
+  "alt-nonhdhp":{
+    label:"Alternative, non-HDHP",sub:"Shared Med ded. & Rx ded.",
+    good:{t1r:15,t1m:30,t2r:45,t2m:90,t3r:75,t3m:150,t4r:0.30},
+    better:{t1r:10,t1m:20,t2r:35,t2m:70,t3r:70,t3m:140,t4r:0.25},
+    best:{t1r:10,t1m:20,t2r:30,t2m:60,t3r:50,t3m:100,t4r:0.20}
+  },
+  "alt-hdhp":{
+    label:"Alternative, HDHP",sub:"Shared ded., then copay",
+    good:{t1r:15,t1m:30,t2r:50,t2m:100,t3r:90,t3m:160,t4r:0.30},
+    better:{t1r:10,t1m:20,t2r:40,t2m:70,t3r:75,t3m:150,t4r:0.25},
+    best:{t1r:10,t1m:20,t2r:35,t2m:70,t3r:70,t3m:140,t4r:0.20}
+  }
+};
+
+const tierLabels = {
+  t1r:"T1 Generic – Retail 30-day",t1m:"T1 Generic – Mail 90-day",
+  t2r:"T2 Preferred Brand – Retail 30-day",t2m:"T2 Preferred Brand – Mail 90-day",
+  t3r:"T3 Non-Preferred – Retail 30-day",t3m:"T3 Non-Preferred – Mail 90-day",
+  t4r:"T4 Specialty – Retail coinsurance"
+};
+
+const weights = {t1r:2,t1m:1,t2r:2,t2m:1,t3r:2,t3m:1,t4r:2};
+
+let currentPT = "pp-nonhdhp";
+
+function setPT(btn){
+  document.querySelectorAll('.pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentPT = btn.dataset.pt;
+}
+
+function getInput(){
+  const v = k => {
+    const el = document.getElementById(k);
+    const n = parseFloat(el.value);
+    return isNaN(n) ? null : n;
+  };
+  return {t1r:v('t1r'),t1m:v('t1m'),t2r:v('t2r'),t2m:v('t2m'),t3r:v('t3r'),t3m:v('t3m'),t4r:v('t4r')};
+}
+
+function norm(k,v){ return k==='t4r' ? v*100 : v; }
+
+function score(input, plan){
+  let total=0, wTotal=0;
+  Object.keys(weights).forEach(k=>{
+    if(input[k]===null) return;
+    const ci = norm(k,input[k]);
+    const cp = norm(k,plan[k]);
+    total += weights[k]*Math.abs(ci-cp);
+    wTotal += weights[k];
+  });
+  return wTotal===0 ? Infinity : total/wTotal;
+}
+
+function fmt(k,v){
+  if(v===null||v===undefined) return '—';
+  if(k==='t4r') return (v*100).toFixed(0)+'%';
+  return '$'+v;
+}
+
+function fmtScore(s){ return s===Infinity ? 'N/A' : s.toFixed(1); }
+
+function runMatch(){
+  const input = getInput();
+  const allNull = Object.values(input).every(v=>v===null);
+  if(allNull){
+    alert('Please enter at least one copay value to find a match.');
+    return;
+  }
+
+  const pt = plans[currentPT];
+  const scores = {
+    good: score(input, pt.good),
+    better: score(input, pt.better),
+    best: score(input, pt.best)
+  };
+
+  const winner = Object.entries(scores).sort((a,b)=>a[1]-b[1])[0][0];
+  const winPlan = pt[winner];
+
+  // Update step indicator
+  document.getElementById('s3').classList.add('active');
+
+  // Header
+  const clientName = document.getElementById('clientName').value.trim();
+  document.getElementById('res-plan-name').textContent =
+    (clientName ? clientName + ' → ' : '') + pt.label + ' · ' + capitalize(winner);
+  document.getElementById('res-plan-sub').textContent = pt.sub + ' · Closest standard Centivo design';
+
+  // Badge
+  const badge = document.getElementById('res-badge');
+  badge.textContent = capitalize(winner) + ' (' + pctile(winner) + ')';
+  badge.className = 'match-badge badge-'+winner;
+
+  // Scores
+  ['good','better','best'].forEach(t=>{
+    const sc = document.getElementById('sc-'+t);
+    sc.textContent = scores[t]===Infinity ? 'N/A' : scores[t].toFixed(1);
+    sc.className = 'sbc-score' + (t===winner ? ' winner-score' : '');
+    const card = document.getElementById('sbc-'+t);
+    card.className = 'score-bar-card' + (t===winner ? ' winner' : '');
+  });
+
+  // Compare table — grouped by channel
+  const retailKeys = ['t1r','t2r','t3r'];
+  const mailKeys   = ['t1m','t2m','t3m'];
+  const tierShort  = {t1r:'Generic',t2r:'Preferred Brand',t3r:'Non-Preferred Brand',
+                      t1m:'Generic',t2m:'Preferred Brand',t3m:'Non-Preferred Brand'};
+
+  function diffClass(k, clientVal, stdVal){
+    if(clientVal===null) return '';
+    const d = norm(k,clientVal)-norm(k,stdVal);
+    return Math.abs(d)>0 ? (d>0 ? 'diff-down':'diff-up') : '';
+  }
+
+  function channelBlock(label, keys){
+    return `
+      <div class="channel-block">
+        <div class="channel-block-head">${label}</div>
+        ${keys.map(k=>`
+        <div class="compare-row">
+          <span class="compare-row-label">Tier ${k[1]} — ${tierShort[k]}</span>
+          <span class="compare-row-val">${fmt(k,input[k])}</span>
+          <span class="compare-row-val ${diffClass(k,input[k],winPlan[k])}">${fmt(k,winPlan[k])}</span>
+        </div>`).join('')}
+      </div>`;
+  }
+
+  document.getElementById('compareGrid').innerHTML = `
+    <div class="compare-table">
+      <div class="compare-table-head">
+        <span></span>
+        <span class="col-head-current">Current design</span>
+        <span class="col-head-match">Recommended: ${capitalize(winner)}</span>
+      </div>
+      ${channelBlock('Retail — 30-day', retailKeys)}
+      ${channelBlock('Mail order — 90-day', mailKeys)}
+      <div class="channel-block">
+        <div class="channel-block-head">Specialty</div>
+        <div class="compare-row">
+          <span class="compare-row-label">Tier 4 — Specialty coinsurance</span>
+          <span class="compare-row-val">${fmt('t4r',input['t4r'])}</span>
+          <span class="compare-row-val ${diffClass('t4r',input['t4r'],winPlan['t4r'])}">${fmt('t4r',winPlan['t4r'])}</span>
+        </div>
+      </div>
+    </div>`;
+
+  // Rationale
+  const allKeys = ['t1r','t1m','t2r','t2m','t3r','t3m','t4r'];
+  const diffs = allKeys.filter(k=>input[k]!==null).map(k=>{
+    const d = norm(k,input[k])-norm(k,winPlan[k]);
+    return {k,d};
+  });
+  const higher = diffs.filter(x=>x.d>3);
+  const lower = diffs.filter(x=>x.d<-3);
+  const exact = diffs.filter(x=>Math.abs(x.d)<=3);
+
+  let rat = `<strong>Why ${capitalize(winner)}?</strong> `;
+  if(exact.length>0) rat += `The client's current design aligns closely with the ${capitalize(winner)} plan on ${exact.map(x=>tierLabels[x.k].split('–')[0].trim()).join(', ')}. `;
+  if(higher.length>0) rat += `Their current copays are <strong>higher than standard</strong> on ${higher.map(x=>tierLabels[x.k].split('–')[0].trim()).join(', ')}, meaning this plan is slightly richer than what they carry today. `;
+  if(lower.length>0) rat += `Their current copays are <strong>lower than standard</strong> on ${lower.map(x=>tierLabels[x.k].split('–')[0].trim()).join(', ')}, meaning they'll see a modest increase in member cost-share vs. their current plan. `;
+  rat += `Match score: <strong>${fmtScore(scores[winner])}</strong> (vs. ${Object.entries(scores).filter(([t])=>t!==winner).map(([t,s])=>capitalize(t)+' '+fmtScore(s)).join(', ')}).`;
+
+  document.getElementById('rationaleBox').innerHTML = rat;
+
+  document.getElementById('result').style.display='block';
+  document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+function pctile(t){ return {good:'75th pct',better:'50th pct',best:'25th pct'}[t]; }
+
+function resetForm(){
+  ['t1r','t1m','t2r','t2m','t3r','t3m','t4r'].forEach(k=>document.getElementById(k).value='');
+  document.getElementById('clientName').value='';
+  document.getElementById('pbmSource').value='';
+  document.getElementById('result').style.display='none';
+  document.getElementById('s3').classList.remove('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
